@@ -34,7 +34,7 @@ function assistant(app, db, ai) {
   app.post('/api/assist', async (req, res) => {
     const actor = await db.read(sql => authenticate(sql, req))
     const { kind, prompt } = req.body
-    check(['sales', 'service', 'marketing'].includes(kind) && roles[actor.role]?.write?.includes(kind),
+    check(['sales', 'service', 'marketing'].includes(kind) && (actor.rights ?? roles[actor.role])?.write?.includes(kind),
       403, 'You cannot request assistance in this module.')
     check(ai, 503, 'The writing assistant has not been configured.')
     check(typeof prompt === 'string' && prompt.trim() && prompt.length <= 2000,

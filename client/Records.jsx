@@ -12,6 +12,7 @@ import {
   movementOf, roles, stockOf, validateRecord, visibleFields
 } from '../shared.js'
 import { dateText, ErrorBox, initials, Wait } from './common.jsx'
+import EmployeeLogin from './EmployeeLogin.jsx'
 import './records.css'
 
 const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 2 })
@@ -128,7 +129,7 @@ const ledgerColumns = [
 function Directory({ kind, state, navigate, onOpen }) {
   const config = modules[kind]
   const role = state.user.role
-  const writable = roles[role].write.includes(kind)
+  const writable = (state.user.rights??roles[role]).write.includes(kind)
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState('')
   const [category, setCategory] = useState('')
@@ -546,7 +547,7 @@ function RecordPanel(props){
  const record=state.records.find(r=>r.id===open&&r.kind===kind)
  const [editing,edit]=useState(open==='new'),[busy,setBusy]=useState(false),[error,setError]=useState('')
  const [original,setOriginal]=useState(record)
- const writable=roles[state.user.role].write.includes(kind)
+ const writable=(state.user.rights??roles[state.user.role]).write.includes(kind)
  const fields=useMemo(()=>visibleFields(kind,state.user.role),[kind,state.user.role])
  useEffect(()=>{const d=dialog.current;d.showModal();const last=document.body.style.overflow;document.body.style.overflow='hidden'
  const guard=e=>{if(dirty.current){e.preventDefault();e.returnValue=''}}
@@ -575,7 +576,7 @@ function RecordPanel(props){
  return <dialog ref={dialog} className="rc-panel" aria-label={heading} onCancel={e=>{e.preventDefault();close()}}>
  <header className="rc-head"><h2>{heading}</h2><button className="ax-icon" aria-label="Close" onClick={()=>close()}><X/></button></header>
  {editing&&writable?<Form {...{fields,previous:original,state,api,kind,save,setError,busy,error}} onDirty={()=>dirty.current=true} cancel={()=>close(true)}/>:
- record?<><div className="rc-content"><Details record={record} state={state} navigate={props.navigate} fields={fields}/></div>
+ record?<><div className="rc-content">{kind==='employees'&&state.user.role==='Director'&&<EmployeeLogin {...props} employee={record}/>}<Details record={record} state={state} navigate={props.navigate} fields={fields}/></div>
  <footer className="rc-footer"><ErrorBox text={error}/><div className="rc-actions">
  {writable&&<button className="ax-icon rc-low" disabled={busy} aria-label="Delete record" onClick={remove}><Trash2/></button>}
  {['inventory','sales','projects'].includes(kind)&&record.status!=='Cancelled'&&<button className="ax-button" onClick={()=>window.print()}><Printer/>Print {kind==='inventory'?'label':kind==='sales'?'invoice':'quote'}</button>}

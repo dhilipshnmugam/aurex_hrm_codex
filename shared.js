@@ -203,7 +203,7 @@ export const roles = {
 }
 
 export function visibleFields(kind, role) {
-  if (!roles[role]?.read?.includes(kind)) return []
+  if (role!=='Employee' && !roles[role]?.read?.includes(kind)) return []
   return modules[kind].fields.filter(f => !f.read || f.read.includes(role))
 }
 

@@ -46,7 +46,7 @@ function Portal({state}){
 function Finder({mode,items,state,navigate,close,alerts}){
  const [q,set]=useState(''),needle=q.trim().toLowerCase()
  const create=mode==='create',attention=mode==='alerts'
- const canWrite=roles[state.user.role].write
+ const canWrite=(state.user.rights??roles[state.user.role]).write
  const matches=create?items.filter(k=>canWrite.includes(k)):attention?[]:items.filter(k=>title(k).toLowerCase().includes(needle))
  const results=attention?alerts:needle?state.records.filter(r=>[r.name,r.id,r.serial,r.batch,r.invoice,r.territory,r.role].some(t=>t&&String(t).toLowerCase().includes(needle))).slice(0,40).map(r=>({r,label:title(r.kind)+' · '+r.id})):[]
  const input=useRef(null)
@@ -69,11 +69,11 @@ function route(){
 export default function Workspace({state,api,refresh,notify,logout}){
  const {user,records}=state
  const portal=user.role==='Investor'
- const available=portal?['overview']:['overview',...roles[user.role].read,...(user.role==='Director'?['access']:[])]
+ const available=user.rights?user.rights.read:portal?['overview']:['overview',...roles[user.role].read,...(user.role==='Director'?['access']:[])]
  const [where,move]=useState(route),[overlay,show]=useState(null),[menu,setMenu]=useState(false),[nav,setNav]=useState(false)
  const [compressed,compress]=useState(()=>localStorage.getItem('ax-small')==='yes')
  const [sync,setSync]=useState(false), profile=useRef(null),side=useRef(null)
- const page=available.includes(where.page)?where.page:'overview'
+ const page=available.includes(where.page)?where.page:available[0]
  const alerts=useMemo(()=>portal?[]:alertsFor(records),[records,portal])
  const trail=portal?'My investment':title(page)
  function hide(){show(null);setMenu(false);setNav(false)}
@@ -122,7 +122,7 @@ export default function Workspace({state,api,refresh,notify,logout}){
  <button onClick={logout}><LogOut/> Sign out</button></div>}</div>
  </div></header>
  <main className="ax-body-content">
- {portal?<Portal state={state}/>:page==='overview'?<Dashboard state={state} onCreate={()=>show('create')} navigate={navigate}/>:page==='access'?<Access {...{state,api,refresh,notify}}/>:
+ {portal?<Portal state={state}/>:page==='overview'?<Dashboard state={state} onCreate={()=>show('create')} navigate={navigate}/>:page==='access'?<Access {...{state,api,refresh,notify,navigate}}/>:
  <Records key={page} kind={page} state={state} open={where.id} onOpen={id=>navigate(page,id)} {...{api,refresh,notify,navigate}}/>}
  </main></div>
  {overlay==='password'?<ChangePassword {...{api,refresh,notify}} close={hide}/>:overlay&&<Finder mode={overlay} items={available} {...{state,navigate,alerts}} close={hide}/>}

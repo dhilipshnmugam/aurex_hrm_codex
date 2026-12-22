@@ -19,6 +19,7 @@ const tables = [
     created_at VARCHAR(24) NOT NULL,
     FOREIGN KEY (investor_id) REFERENCES hrm_records(id)
   )`,
+  `hrm_employee_access (employee_id VARCHAR(48) PRIMARY KEY, user_id VARCHAR(48) NOT NULL UNIQUE, permissions TEXT NOT NULL, FOREIGN KEY (employee_id) REFERENCES hrm_records(id), FOREIGN KEY (user_id) REFERENCES hrm_users(id))`,
   `hrm_sessions (
     token_hash CHAR(64) PRIMARY KEY, user_id VARCHAR(48) NOT NULL, expires BIGINT NOT NULL,
     FOREIGN KEY (user_id) REFERENCES hrm_users(id) ON DELETE CASCADE

@@ -50,7 +50,7 @@ export default function Auth({status,token,clearToken,api,refresh}){
  {help?<button className="ax-button" onClick={()=>showHelp(false)}><ArrowLeft/>Back to sign in</button>:
  <form className="ax-form" onSubmit={submit}>
  {token?<label className="ax-field">Full name<input required autoComplete="name" placeholder="Your name" maxLength={80} value={name} onChange={e=>setName(e.target.value)}/></label>:
- <label className="ax-field">Email address<input required autoComplete="username" placeholder="name@company.com" type="email" value={email} onChange={e=>setEmail(e.target.value)}/></label>}
+ <label className="ax-field">Email address or employee ID<input required autoComplete="username" placeholder="name@company.com" type="text" value={email} onChange={e=>setEmail(e.target.value)}/></label>}
  <Password value={password} onChange={setPassword} label={token?'New password':'Password'} autoComplete={token?'new-password':'current-password'} placeholder={token?'At least 12 characters':'Enter your password'}/>
  {token&&<Password value={confirm} onChange={setConfirm} label="Confirm password" id="confirm" placeholder="Re-enter your password"/>}
  {!token&&<button className="ax-link ax-help" type="button" onClick={()=>showHelp(true)}>Forgot password?</button>}

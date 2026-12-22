@@ -1,5 +1,5 @@
 import { timingSafeEqual } from 'node:crypto'
-import { roles } from '../shared.js'
+import { modules, roles } from '../shared.js'
 import {
   audit, authenticate, check, cleanEmail, cleanText, digest, hashPassword, id, issueSession,
   now, throttle, token, verifyPassword
@@ -25,7 +25,9 @@ export async function listAccounts(sql) {
   const users = await sql(`SELECT id,display_name AS name,email,role_name AS role,
     is_active AS active,investor_id AS investorId,password_hash IS NULL AS pending
     FROM hrm_users ORDER BY created_at,id`)
-  return users.map(u => ({ ...u, active: !!u.active, pending: !!u.pending }))
+  const links=await sql('SELECT * FROM hrm_employee_access')
+  const access=new Map(links.map(l=>[l.user_id,{employeeId:l.employee_id,rights:JSON.parse(l.permissions)}]))
+  return users.map(u => ({ ...u, ...access.get(u.id), active: !!u.active, pending: !!u.pending }))
 }
 
 async function userDetails(sql, role, email, investorId) {
@@ -99,7 +101,14 @@ export function accounts(app, { db, initial, cookie }) {
   })
 
   app.post('/api/login', async (req, res) => {
-    const email = cleanEmail(req.body.email)
+    let login=String(req.body.email||'').trim()
+    if(/^EMP-[A-Z0-9]+$/i.test(login)){
+      await throttle(db,[['employee:'+req.ip,120]])
+      const [match]=await db.read(sql=>sql('SELECT u.email FROM hrm_users u JOIN hrm_employee_access a ON a.user_id=u.id WHERE a.employee_id=?',[login.toUpperCase()]))
+      check(match,401,'Incorrect email or password.')
+      login=match.email
+    }
+    const email = cleanEmail(login)
     const key = 'login:' + email
     await throttle(db, [['ip:' + req.ip, 120], [key, 10]])
     const [user] = await db.read(sql => sql('SELECT id,password_hash FROM hrm_users WHERE email=? AND is_active=1', [email]))
@@ -149,6 +158,40 @@ export function accounts(app, { db, initial, cookie }) {
     res.json({ ok: true })
   })
 
+  app.put('/api/employee-login/:id',async(req,res)=>{
+    await db.read(sql=>director(sql,req))
+    const {read,write,password,active}=req.body
+    const email=cleanEmail(req.body.email)
+    check(typeof active==='boolean' && Array.isArray(read) && Array.isArray(write) &&
+      read.length<=Object.keys(modules).length && write.length<=read.length &&
+      read.every(k=>typeof k==='string' && Object.hasOwn(modules,k)) &&
+      write.every(k=>read.includes(k) && k!=='employees') && (!active || read.length),
+      400,'Choose permitted modules. Employee directory access is view only.')
+    const hash=password?await hashPassword(password):null
+    await db.write(async sql=>{
+      const actor=await director(sql,req)
+      const [emp]=await sql('SELECT id,payload FROM hrm_records WHERE id=? AND kind=?',[req.params.id,'employees'])
+      check(emp,404,'Employee not found.')
+      const name=JSON.parse(emp.payload).name
+      const [link]=await sql('SELECT user_id FROM hrm_employee_access WHERE employee_id=?',[emp.id])
+      const [used]=await sql('SELECT id FROM hrm_users WHERE email=?',[email])
+      check(!used || used.id===link?.user_id,409,'Email already has a login.')
+      const key=link?.user_id||id('USR')
+      const permissions=JSON.stringify({read,write})
+      if(link){
+        await sql('UPDATE hrm_users SET display_name=?,email=?,is_active=?,password_hash=COALESCE(?,password_hash) WHERE id=?',[name,email,Number(active),hash,key])
+        await sql('UPDATE hrm_employee_access SET permissions=? WHERE user_id=?',[permissions,key])
+        await sql('DELETE FROM hrm_sessions WHERE user_id=?',[key])
+      }else{
+        check(hash,400,'Set a password for this employee.')
+        await sql('INSERT INTO hrm_users (id,display_name,email,role_name,is_active,password_hash,created_at) VALUES (?,?,?,?,?,?,?)',[key,name,email,'Employee',Number(active),hash,now()])
+        await sql('INSERT INTO hrm_employee_access (employee_id,user_id,permissions) VALUES (?,?,?)',[emp.id,key,permissions])
+      }
+      await audit(sql,actor.name,active?'Configured employee access':'Disabled employee login',emp.id+' - '+email+' - '+read.join(', '))
+    })
+    res.json({ok:true})
+  })
+
   app.post('/api/users', async (req, res) => {
     const invite = token()
     await db.write(async sql => {
@@ -165,6 +208,7 @@ export function accounts(app, { db, initial, cookie }) {
       check(req.params.id !== actor.id, 409, 'Another director must edit your account.')
       const [user] = await sql('SELECT * FROM hrm_users WHERE id=?', [req.params.id])
       check(user, 404, 'User not found.')
+      check(user.role_name!=='Employee',400,'Manage this login from the employee profile.')
       const { active = !!user.is_active, role = user.role_name, investorId = user.investor_id, reset = false } = req.body
       check(typeof active === 'boolean' && typeof reset === 'boolean', 400, 'Invalid account settings.')
       check(!reset || active, 400, 'Enable this account before resetting it.')

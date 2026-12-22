@@ -8,20 +8,20 @@ export async function insertRecord(sql, record) {
 }
 
 function canRead(actor, record) {
-  return roles[actor.role]?.read?.includes(record.kind) &&
+  return (actor.rights ?? roles[actor.role])?.read?.includes(record.kind) &&
     (actor.role !== 'Investor' || (record.kind === 'investors' && actor.investorId === record.id))
 }
 
 function canDownload(actor, record) {
   return canRead(actor, record) &&
-    (record.kind !== 'employees' || roles[actor.role].write.includes('employees'))
+    (record.kind !== 'employees' || (actor.rights ?? roles[actor.role]).write.includes('employees'))
 }
 
 export async function records(sql, actor) {
   const params = []
   let filter = ''
   if (actor) {
-    const kinds = roles[actor.role]?.read
+    const kinds = (actor.rights ?? roles[actor.role])?.read
     if (!kinds?.length) return []
     params.push(...kinds)
     filter = ' WHERE r.kind IN (' + kinds.map(() => '?').join(',') + ')'
@@ -108,13 +108,17 @@ async function mutate(sql, req) {
   const actor = await authenticate(sql, req)
   const { kind, id: key } = req.params
   check(Object.hasOwn(modules, kind), 404, 'Unknown module.')
-  check(roles[actor.role]?.write?.includes(kind), 403, 'You cannot modify records in this module.')
+  check((actor.rights ?? roles[actor.role])?.write?.includes(kind), 403, 'You cannot modify records in this module.')
   const all = await records(sql)
   const previous = key && all.find(r => r.kind === kind && r.id === key)
   const remove = req.method === 'DELETE'
   if (key) {
     check(previous, 404, 'Record not found.')
     check(req.body.version === previous.version, 409, 'This record has changed. Refresh it before saving.')
+    if(kind==='employees' && remove){
+      const [linked]=await sql('SELECT user_id FROM hrm_employee_access WHERE employee_id=?',[key])
+      check(!linked,409,'This employee has a login. Disable access and mark inactive instead.')
+    }
     if (kind === 'investors') {
       const [account] = await sql('SELECT email FROM hrm_users WHERE investor_id=?', [key])
       if (account) {

@@ -102,6 +102,12 @@ export async function authenticate(sql, req, optional = false) {
       WHERE s.token_hash=? AND s.expires>? AND u.is_active=1`, [req.sessionHash, Date.now()])
   }
   check(optional || actor, 401, 'Sign in to continue.')
+  if(actor?.role==='Employee'){
+    const [link]=await sql('SELECT employee_id,permissions FROM hrm_employee_access WHERE user_id=?',[actor.id])
+    check(link,401,'Sign in to continue.')
+    actor.employeeId=link.employee_id
+    actor.rights=JSON.parse(link.permissions)
+  }
   return actor
 }
 
