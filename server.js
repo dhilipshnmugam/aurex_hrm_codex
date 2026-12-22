@@ -115,7 +115,7 @@ export async function createApp(options = {}) {
     check(!Array.isArray(req.body) && typeof req.body === 'object', 400, 'Expected a JSON object.')
     next()
   })
-  accounts(app, { db, initial, cookie })
+  accounts(app, { db, initial, cookie, otp: !demo || !!options.deliver, deliver:options.deliver })
   recordRoutes(app, db)
   assistant(app, db, ai)
   app.use('/api', (req, res) => res.status(404).json({ error: 'Endpoint not found.' }))

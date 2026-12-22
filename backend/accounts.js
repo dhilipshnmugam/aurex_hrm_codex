@@ -44,7 +44,7 @@ export async function addUser(sql, data, passwordHash = null, invite = null) {
   const email = cleanEmail(data.email)
   const name = cleanText(data.name, 'name', 100)
   const investorId = await userDetails(sql, data.role, email, data.investorId)
-  const [found] = await sql('SELECT id FROM hrm_users WHERE email=?', [email])
+  const [found] = await sql('SELECT id FROM hrm_users WHERE email=? UNION SELECT user_id AS id FROM hrm_pending_email WHERE email=?', [email,digest(email)])
   check(!found, 409, 'A user with this email already exists.')
   const userId = id('USR')
   await sql(`INSERT INTO hrm_users (id,display_name,email,role_name,is_active,investor_id,
@@ -72,7 +72,9 @@ async function director(sql, req) {
   return user
 }
 
-export function accounts(app, { db, initial, cookie }) {
+import {challenge,sendCode,verification} from './otp.js'
+export function accounts(app, { db, initial, cookie, otp, deliver=sendCode }) {
+  verification(app,db,cookie)
   app.post('/api/activate', async (req, res) => {
     await throttle(db, [['activate:' + req.ip, 20]])
     const { token: value, password, name } = req.body
@@ -94,8 +96,10 @@ export function accounts(app, { db, initial, cookie }) {
       }
       await sql('DELETE FROM hrm_sessions WHERE user_id=?', [user.id])
       await audit(sql, displayName, 'Activated account', user.email)
+      if(otp&&user.role==='Director')return null
       return issueSession(sql, req, user.id)
     })
+    if(!session)return res.json({loginRequired:true})
     cookie.set(res, session)
     res.json({ ok: true })
   })
@@ -111,16 +115,18 @@ export function accounts(app, { db, initial, cookie }) {
     const email = cleanEmail(login)
     const key = 'login:' + email
     await throttle(db, [['ip:' + req.ip, 120], [key, 10]])
-    const [user] = await db.read(sql => sql('SELECT id,password_hash FROM hrm_users WHERE email=? AND is_active=1', [email]))
+    const [user] = await db.read(sql => sql('SELECT u.id,u.password_hash,u.role_name,u.email AS original_email,p.email AS pending FROM hrm_users u LEFT JOIN hrm_pending_email p ON p.user_id=u.id WHERE ((p.email IS NULL AND u.email=?) OR p.email=?) AND u.is_active=1', [email,digest(email)]))
     const invalid = 'Incorrect email or password.'
     check(await verifyPassword(req.body.password, user?.password_hash), 401, invalid)
+    if(otp&&user.role_name==='Director')return res.json(await challenge(db,{...user,destination:email},deliver))
     const session = await db.write(async sql => {
-      const [current] = await sql('SELECT display_name,password_hash FROM hrm_users WHERE id=? AND is_active=1', [user.id])
-      check(current && current.password_hash === user.password_hash, 401, invalid)
+      const [current] = await sql('SELECT display_name,password_hash,role_name FROM hrm_users WHERE id=? AND is_active=1', [user.id])
+      check(current && current.role_name===user.role_name && current.password_hash === user.password_hash, 401, invalid)
       await sql('DELETE FROM hrm_limits WHERE bucket=?', [digest(key)])
       await audit(sql, current.display_name, 'Signed in', email)
       return issueSession(sql, req, user.id)
     })
+    if(!session)return res.json({loginRequired:true})
     cookie.set(res, session)
     res.json({ ok: true })
   })
@@ -154,6 +160,7 @@ export function accounts(app, { db, initial, cookie }) {
       await audit(sql, user.name, 'Changed password', user.email)
       return issueSession(sql, req, user.id)
     })
+    if(!session)return res.json({loginRequired:true})
     cookie.set(res, session)
     res.json({ ok: true })
   })
@@ -174,7 +181,7 @@ export function accounts(app, { db, initial, cookie }) {
       check(emp,404,'Employee not found.')
       const name=JSON.parse(emp.payload).name
       const [link]=await sql('SELECT user_id FROM hrm_employee_access WHERE employee_id=?',[emp.id])
-      const [used]=await sql('SELECT id FROM hrm_users WHERE email=?',[email])
+      const [used]=await sql('SELECT id FROM hrm_users WHERE email=? UNION SELECT user_id AS id FROM hrm_pending_email WHERE email=?',[email,digest(email)])
       check(!used || used.id===link?.user_id,409,'Email already has a login.')
       const key=link?.user_id||id('USR')
       const permissions=JSON.stringify({read,write})

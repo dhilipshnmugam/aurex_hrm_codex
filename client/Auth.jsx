@@ -29,14 +29,18 @@ function Helix(){
 export default function Auth({status,token,clearToken,api,refresh}){
  const [name,setName]=useState(''), [email,setEmail]=useState(''), [password,setPassword]=useState(''),[confirm,setConfirm]=useState('')
  const [error,setError]=useState(''), [busy,setBusy]=useState(false), [help,showHelp]=useState(false)
+ const [nonce,setNonce]=useState(''),[code,setCode]=useState('')
  const demo=DEMO_CLIENT && status.demo
- async function submit(e,profile){
+ async function submit(e,profile,resend=false){
   e.preventDefault()
   if(token && confirm!==password)return setError('Enter the same password in both fields.')
   setBusy(true);setError('')
   try{
-   if(token)await api('/api/activate','POST',{token,password,name:name.trim()})
-   else await api('/api/login','POST',profile?{email:profile.email,password:demoPassword}:{email:email.trim(),password})
+   if(nonce&&!resend)await api('/api/otp/verify','POST',{challenge:nonce,code})
+   else if(token)await api('/api/activate','POST',{token,password,name:name.trim()})
+   else {const result=await api('/api/login','POST',profile?{email:profile.email,password:demoPassword}:{email:email.trim(),password})
+    if(result.challenge){setNonce(result.challenge);setCode('');return}
+   }
    clearToken()
    await refresh()
   }catch(err){setError(err.message)}finally{setBusy(false)}
@@ -45,6 +49,14 @@ export default function Auth({status,token,clearToken,api,refresh}){
  <section className="ax-login-side"><header><Brand/></header>
  <div className="ax-form-panel">
  <div className="ax-login-caption">Aurex Biotech</div>
+ {nonce?<><h1>Check your email</h1><p>Enter the six-digit code sent to {email}. It expires in five minutes.</p>
+ <form className="ax-form" onSubmit={submit}>
+ <label className="ax-field">Verification code<input required autoFocus autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={code} onChange={e=>setCode(e.target.value.replace(/[^0-9]/g,''))}/></label>
+ <ErrorBox text={error}/>
+ <button className="ax-button ax-primary ax-submit" disabled={busy}>{busy?<Wait/>:'Verify and sign in'}</button>
+ <button type="button" className="ax-link" disabled={busy} onClick={e=>submit(e,null,true)}>Send a new code</button>
+ <button type="button" className="ax-link" disabled={busy} onClick={()=>{setNonce('');setPassword('');setError('')}}>Back to login</button>
+ </form></>:<>
  <h1>{help?'Account help':token?'Set up your account':'Welcome back'}</h1>
  <p>{help?'Ask a Director to reset your access from the Access page. They can share a private link that lets you choose a new password.':token?'Choose a password to activate your private workspace.':'Sign in to your workspace.'}</p>
  {help?<button className="ax-button" onClick={()=>showHelp(false)}><ArrowLeft/>Back to sign in</button>:
@@ -58,7 +70,7 @@ export default function Auth({status,token,clearToken,api,refresh}){
  <button disabled={busy||!status.ready} className="ax-button ax-primary ax-submit" type="submit">{busy?<Wait/>:<>{token?'Activate account':'Log in'} <ArrowRight/></>}</button>
  {token&&<button type="button" className="ax-link" onClick={()=>{setPassword('');clearToken()}}>Return to sign in</button>}
  {demo&&!token&&<div className="ax-demo"><strong><Beaker size={15}/> Local preview · Sample data</strong><div>{profiles.map(p=><button type="button" disabled={busy} key={p.role} onClick={e=>submit(e,p)}>{p.role}</button>)}</div></div>}
- </form>}
+ </form>}</>}
  </div>
  <footer><LockKeyhole size={14}/> Private workspace &nbsp;·&nbsp; Authorized users only</footer>
  </section>

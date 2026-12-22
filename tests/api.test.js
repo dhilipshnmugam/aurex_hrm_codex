@@ -248,3 +248,26 @@ test('Director grants individual modules and revokes employee sessions',async t=
  assert.equal((await ravi(state)).status,401)
  assert.equal((await ravi.post('/api/login',{email:cfg.email,password})).status,401)
 })
+
+test('Director needs a fresh email code, limited to five guesses and one session grant',async t=>{
+ const token=randomBytes(32).toString('hex')
+ let delivery
+ const client=await serve(t,{demo:true,inMemory:true,env:{DEMO:'1',DIRECTOR_EMAIL:email,ACTIVATION_DIGEST:createHash('sha256').update(token).digest('hex')},deliver:async d=>{delivery=d}})
+ const a=client()
+ await a.post('/api/activate',{token,password,name:'Admin'})
+ assert.equal((await a(state)).status,401)
+ const start=async()=> (await a.post('/api/login',{email,password})).data.challenge
+ const verify=(challenge,code)=>a.post('/api/otp/verify',{challenge,code})
+ const first=await start()
+ assert.equal((await a(state)).status,401)
+ assert.equal((await a.post('/api/otp/delivery',delivery)).data.email,email)
+ assert.equal((await a.post('/api/otp/delivery',delivery)).status,403)
+ for(let i=0;i<5;i++)assert.equal((await verify(first,'000000')).status,403)
+ assert.equal((await verify(first,delivery.code)).status,403)
+ const second=await start(),old=delivery.code
+ const third=await start()
+ assert.equal((await verify(second,old)).status,403)
+ assert.equal((await verify(third,delivery.code)).status,200)
+ assert.equal((await a.state()).user.role,'Director')
+ assert.equal((await verify(third,delivery.code)).status,403)
+})
