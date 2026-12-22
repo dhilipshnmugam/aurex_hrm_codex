@@ -1,0 +1,309 @@
+.dx-dashboard {
+  container-type: inline-size;
+  --dx-gap: 20px;
+  --dx-pad: 22px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--dx-gap);
+  min-width: 0;
+}
+.dx-heading, .dx-actions, .dx-figure, .dx-card-title, .dx-detail-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.dx-heading { margin-bottom: 3px }
+.dx-heading h1 { font-size: 27px; letter-spacing: -1.05px; line-height: 1.25; font-weight: 670 }
+.dx-period { position: relative; display: flex; align-items: center; }
+.dx-period svg { position: absolute; left: 13px; color: #5d6b80; pointer-events: none }
+.dx-period svg:last-child { left: auto; right: 11px }
+.dx-period select {
+  appearance: none;
+  font-size: 13px;
+  font-weight: 540;
+  line-height: 1.35;
+  height: 40px;
+  background: #fff;
+  cursor: pointer;
+  border: 1px solid #dfe5ec;
+  border-radius: 9px;
+  box-shadow: 0 1px 2px #15244906;
+  padding: 0 33px 0 39px;
+}
+.dx-period select:hover { border-color: #c6d1da }
+.dx-stats, .dx-charts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--dx-gap) }
+.dx-panel {
+  min-width: 0;
+  border: 1px solid var(--ax-line);
+  border-radius: 15px;
+  background: white;
+  box-shadow: var(--ax-shadow);
+}
+.dx-stat {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  padding: 18px 20px;
+  font-variant-numeric: tabular-nums;
+  gap: 10px;
+}
+.dx-stat:hover { border-color: #c8d9df; box-shadow: 0 3px 9px #15324a0a }
+.dx-stat-label, .dx-stat-note, .dx-icon, .dx-delta, .dx-keys, .dx-keys button, .dx-mix-list button, .dx-tabs button {
+  display: flex;
+  align-items: center;
+}
+.dx-stat-label { gap: 10px; font-size: 13px; font-weight: 560; letter-spacing: -.18px; color: #526079 }
+.dx-icon {
+  width: 32px;
+  height: 32px;
+  justify-content: center;
+  border-radius: 9px;
+  color: color-mix(in srgb, var(--tone) 90%, #17283f);
+  background: color-mix(in srgb, var(--tone) 11%, white);
+}
+.dx-figure { width: 100%; min-height: 37px }
+.dx-figure strong {
+  font-size: clamp(26px, 2.72cqi, 32px);
+  font-weight: 670;
+  letter-spacing: -1.25px;
+  line-height: 1.16;
+  overflow-wrap: anywhere;
+}
+.dx-spark { width: 35%; height: 36px; overflow: visible; flex: 0 1 38%; max-width: 102px; min-width: 30px }
+.dx-stat-note { font-size: 11.5px; font-weight: 450; color: var(--ax-light); gap: 7px; min-height: 20px }
+.dx-delta {
+  flex: 0 0 auto;
+  padding: 2px 6px 2px 4px;
+  gap: 1px;
+  color: #53647b;
+  background: #eff3f8;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 630;
+  line-height: 16px;
+}
+.dx-delta.up { color: #06765a; background: #e4f7ee }
+.dx-delta.down { color: #b44448; background: #fff0ef }
+
+.dx-charts { grid-template-columns: minmax(0, 2fr) minmax(302px, 1fr) }
+.dx-chart, .dx-donut {
+  display: flex;
+  flex-direction: column;
+  min-height: 352px;
+  padding: 19px var(--dx-pad);
+}
+.dx-dashboard h2 { font-size: 16px; font-weight: 640; letter-spacing: -.43px; line-height: 1.4 }
+.dx-card-title { min-height: 28px; flex-wrap: wrap }
+.dx-arrow { color: #738096; display: grid; place-items: center; border-radius: 7px; width: 28px; height: 28px; margin-right: -5px }
+.dx-arrow:hover { background: var(--ax-tint); color: var(--ax-accent) }
+.dx-keys { gap: 17px }
+.dx-keys button { gap: 6px; font-size: 12px; color: #52627b; font-weight: 500; padding-block: 4px }
+.dx-dot { display: inline-block; flex: 0 0 auto; height: 9px; width: 9px; border-radius: 50% }
+.dx-keys button[aria-pressed="false"] { text-decoration: line-through; color: var(--ax-light) }
+.dx-keys button[aria-pressed="false"] .dx-dot { opacity: .35 }
+.dx-keys button:hover { color: var(--ax-accent) }
+.dx-graph {
+  flex: 1;
+  min-height: 182px;
+  position: relative;
+  color: #6c7a90;
+  font-size: 11.5px;
+  font-weight: 440;
+  margin: 34px 13px 33px 55px;
+  font-variant-numeric: tabular-nums;
+}
+.dx-grid-line { position: absolute; width: 100%; height: 0; border-top: 1px dashed #dde4eb }
+.dx-grid-line span { position: absolute; transform: translateY(-53%); right: calc(100% + 12px); white-space: nowrap }
+.dx-x-label { position: absolute; top: calc(100% + 12px); transform: translateX(-50%); white-space: nowrap }
+.dx-trace, .dx-track { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible }
+.dx-track { cursor: crosshair; touch-action: pan-y; border-radius: 2px }
+.dx-crosshair { position: absolute; height: 100%; border-left: 1px dashed #92a2b4 }
+.dx-marker { position: absolute; width: 10px; height: 10px; border-radius: 50%; border: 2px solid white; transform: translate(-50%, -50%); box-shadow: 0 1px 4px #1427461f }
+.dx-tooltip {
+  position: absolute;
+  pointer-events: none;
+  top: 12%;
+  z-index: 1;
+  background: #17263cf7;
+  color: white;
+  padding: 12px 14px;
+  box-shadow: 0 5px 18px #18324a21;
+  border-radius: 9px;
+  font-size: 12px;
+  min-width: 156px;
+  white-space: nowrap;
+}
+.dx-tooltip b { color: #c6d0dc; font-weight: 500 }
+.dx-tooltip > span { display: flex; gap: 7px; margin-top: 6px; align-items: center }
+.dx-tooltip strong { margin-left: auto; padding-left: 8px; font-weight: 600 }
+.dx-tooltip .dx-dot { width: 7px; height: 7px }
+.dx-breakdown { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 10px; padding-top: 7px }
+.dx-ring { position: relative; width: 166px; height: 166px; margin: auto; flex: none }
+.dx-ring svg { width: 100%; height: 100%; display: block }
+.dx-ring circle { transition: stroke-width .16s, opacity .16s; cursor: pointer }
+.dx-ring > div {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  line-height: 1.45;
+  gap: 1px;
+  pointer-events: none;
+}
+.dx-ring strong { font-weight: 660; font-size: 21px; letter-spacing: -.9px }
+.dx-ring div span { max-width: 100px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; color: var(--ax-light); font-weight: 470; font-size: 11.5px }
+.dx-mix-list { display: grid; gap: 3px; min-width: 0 }
+.dx-mix-list button {
+  min-width: 0;
+  justify-content: flex-start;
+  text-align: left;
+  border-radius: 6px;
+  font-size: 12.5px;
+  min-height: 22px;
+  gap: 9px;
+  color: #536179;
+  font-weight: 470;
+}
+.dx-mix-list button span + span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.dx-mix-list b { margin-left: auto; color: var(--ax-ink); font-weight: 600; font-variant-numeric: tabular-nums }
+.dx-mix-list button:hover, .dx-mix-list button[aria-pressed="true"] { color: var(--ax-accent); text-decoration: underline; text-underline-offset: 3px }
+.dx-empty { text-align: center; margin: auto; padding: 36px 10px; font-size: 13px; color: var(--ax-light) }
+
+.dx-detail { overflow: hidden }
+.dx-tabs {
+  display: flex;
+  padding-inline: var(--dx-pad);
+  gap: clamp(17px, 2.5cqi, 38px);
+  border-bottom: 1px solid var(--ax-line);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.dx-tabs button {
+  gap: 7px;
+  color: var(--ax-light);
+  font-size: 13px;
+  font-weight: 540;
+  white-space: nowrap;
+  padding: 16px 2px 14px;
+  border-bottom: 2px solid transparent;
+}
+.dx-tabs button:focus-visible { outline-offset: -3px }
+.dx-tabs button:hover, .dx-tabs button[aria-pressed="true"] { color: var(--ax-accent) }
+.dx-tabs button[aria-pressed="true"] { border-color: var(--ax-accent); font-weight: 620 }
+.dx-detail-heading { padding: 17px var(--dx-pad) }
+.dx-detail-heading > div { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 12px }
+.dx-detail-heading span { color: var(--ax-light); font-size: 12px }
+.dx-detail-heading .ax-link { font-size: 12.5px; flex: none; gap: 5px }
+.dx-table-wrap { overflow-x: auto; scrollbar-width: thin }
+.dx-detail table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px }
+.dx-detail th, .dx-detail td {
+  padding: 14px 15px;
+  border-top: 1px solid #eaf0f4;
+  white-space: nowrap;
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 430;
+  color: #53617a;
+}
+.dx-detail thead th { color: #66748b; background: #f9fafc; font-size: 12px; font-weight: 540; padding-block: 10px }
+.dx-detail th:first-child { padding-left: var(--dx-pad) }
+.dx-detail tbody th, .dx-detail tbody td:last-child { font-weight: 570; color: var(--ax-ink) }
+.dx-detail td:last-child, .dx-detail thead th:last-child { text-align: right; padding-right: var(--dx-pad); font-variant-numeric: tabular-nums }
+.dx-detail tbody tr { cursor: pointer }
+.dx-detail tbody tr:hover, .dx-detail tbody tr:focus-within { background: #f7fbfc }
+.dx-detail tbody tr:hover th { color: var(--ax-accent) }
+.dx-detail th button { max-width: 100%; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.dx-tag { font-size: 11.5px; display: inline-flex; align-items: center; gap: 6px; border-radius: 6px; padding: 3px 8px; font-weight: 550 }
+.dx-tag.green { color: #13755c; background: #e7f7ef }
+.dx-tag.gold { color: #92600e; background: #fff4df }
+.dx-tag.blue { color: #3460a0; background: #eaf1ff }
+
+@container (max-width: 1020px) {
+  .dx-stats, .dx-charts { gap: 14px }
+  .dx-stat { padding: 15px 14px }
+  .dx-panel { --dx-pad: 18px }
+  .dx-keys { gap: 11px }
+  .dx-stat-note { font-size: 11px; gap: 6px }
+  .dx-graph { font-size: 11px; margin-left: 48px }
+  .dx-charts { grid-template-columns: minmax(0, 2fr) minmax(268px, 1fr) }
+}
+@container (max-width: 815px) {
+  .dx-stats { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .dx-stat { padding: 16px 18px }
+  .dx-charts { grid-template-columns: minmax(0, 1fr) }
+  .dx-chart { min-height: 315px }
+  .dx-donut { min-height: 0 }
+  .dx-breakdown { flex-direction: row; align-items: center; gap: 8% }
+  .dx-ring { margin: 0 }
+  .dx-mix-list { width: min(48%, 300px); gap: 7px }
+  .dx-tabs { gap: 16px }
+}
+@container (max-width: 610px) {
+  .dx-heading { flex-direction: column; align-items: flex-start; gap: 15px; margin-bottom: -1px }
+  .dx-heading h1 { font-size: 24px }
+  .dx-actions { width: 100% }
+  .dx-actions .ax-button { padding-inline: 12px }
+  .dx-period select { padding-inline: 34px 28px }
+  .dx-period svg { left: 10px }
+  .dx-period svg:last-child { right: 9px; left: auto }
+  .dx-stat { padding: 13px 12px; gap: 7px }
+  .dx-stat-label { gap: 7px; font-size: 12px }
+  .dx-icon { width: 27px; height: 27px; border-radius: 7px }
+  .dx-icon svg { width: 16px; height: 16px }
+  .dx-figure { min-height: 32px; gap: 6px }
+  .dx-figure strong { font-size: clamp(20px, 5.3cqi, 26px); letter-spacing: -.85px }
+  .dx-spark { height: 26px; max-width: 72px; flex-basis: 32% }
+  .dx-stat-note { font-size: 10.5px; flex-wrap: wrap; row-gap: 3px }
+  .dx-delta { font-size: 10.5px; padding: 1px 4px 1px 3px }
+  .dx-graph { font-size: 10.5px; margin-left: 43px; margin-right: 15px }
+  .dx-grid-line span { right: calc(100% + 8px) }
+  .dx-x-skip { display: none }
+  .dx-chart { min-height: 285px }
+  .dx-card-title { gap: 5px }
+  .dx-dashboard h2 { font-size: 15px }
+  .dx-tooltip { min-width: 0; font-size: 11px; padding: 8px 10px }
+  .dx-tooltip > span { flex-wrap: wrap; gap: 4px }
+  .dx-tooltip strong { padding-left: 0 }
+  .dx-panel { --dx-pad: 15px; border-radius: 13px }
+  .dx-stats { gap: 10px }
+  .dx-ring { width: 138px; height: 138px }
+  .dx-ring strong { font-size: 17px }
+  .dx-ring div span { max-width: 80px; font-size: 10px }
+  .dx-breakdown { gap: 5% }
+  .dx-mix-list button { font-size: 12px; gap: 7px }
+  .dx-detail-heading { align-items: baseline }
+  .dx-detail-heading .ax-link { font-size: 12px }
+}
+@container (max-width: 440px) {
+  .dx-graph:has(.dx-x-skip) .dx-x-label:nth-last-of-type(n) { font-size: 10px }
+  .dx-stat-note { flex-direction: column; align-items: flex-start }
+  .dx-tooltip { left: 50% !important; transform: translateX(-50%) !important; top: 0; min-width: 168px }
+  .dx-mix-list { width: 100% }
+  .dx-breakdown { flex-direction: column; gap: 12px }
+  .dx-ring { width: 158px; height: 158px }
+  .dx-ring strong { font-size: 19px }
+  .dx-ring div span { font-size: 11px; max-width: 96px }
+  .dx-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; padding: 6px }
+  .dx-tabs button { justify-content: center; font-size: 12px; padding: 10px 0; gap: 4px }
+  .dx-tabs button svg { display: none }
+}
+@container (max-width: 350px) {
+  .dx-stat-label { font-size: 11px; gap: 5px }
+  .dx-icon { width: 23px; height: 23px }
+  .dx-icon svg { width: 14px; height: 14px }
+  .dx-period select, .dx-actions .ax-button { font-size: 12px }
+  .dx-stat { padding: 12px 10px }
+  .dx-period select { padding-right: 23px }
+  .dx-keys button { font-size: 11px }
+}
+@media (max-width: 690px) {
+  .dx-dashboard { --dx-gap: 15px }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dx-ring circle { transition: none }
+}
+
