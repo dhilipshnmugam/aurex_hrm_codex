@@ -1,7 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {X, LoaderCircle, Eye, EyeOff} from 'lucide-react'
 export const initials = name => (name||'').trim().split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase()
-export function Brand(){return <span className="ax-brand"><img src="/mark.svg" alt="" width="37" height="37"/><span>Aurex <b>HRM</b></span></span>}
+export function Brand(){return <span className="ax-brand"><img src="/aurex.png" alt="Aurex" width="145" height="37"/></span>}
 export function Wait(){return <span className="ax-spin"><LoaderCircle size={21} aria-label="Please wait"/></span>}
 export function Password({label='Password',autoComplete='new-password',value,onChange,id='pass',...rest}){
  const [show,set]=useState(false)

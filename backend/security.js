@@ -56,20 +56,20 @@ export async function audit(sql, actor, action, target) {
 }
 
 // Independent of the protected transaction so failed attempts count too.
-export async function throttle(db, buckets) {
+export async function throttle(db, buckets, windowMs=900000) {
   const allowed = await db.write(async sql => {
     const start = Date.now()
     await sql('DELETE FROM hrm_limits WHERE expires<=?', [start])
     for (const [key, max] of buckets) {
-      const bucket = digest(key)
+      const bucket = digest(windowMs===900000?key:windowMs+':'+key)
       const [row] = await sql('SELECT hits FROM hrm_limits WHERE bucket=?', [bucket])
       if (row?.hits >= max) return false
       if (row) await sql('UPDATE hrm_limits SET hits=hits+1 WHERE bucket=?', [bucket])
-      else await sql('INSERT INTO hrm_limits (bucket,hits,expires) VALUES (?,1,?)', [bucket, start + 900_000])
+      else await sql('INSERT INTO hrm_limits (bucket,hits,expires) VALUES (?,1,?)', [bucket, start + windowMs])
     }
     return true
   })
-  check(allowed, 429, 'Too many attempts. Try again in 15 minutes.')
+  check(allowed, 429, windowMs===30000?'Too many attempts. Try again in 30 seconds.':'Too many attempts. Please try again later.')
 }
 
 const age = 12 * 60 * 60 * 1000

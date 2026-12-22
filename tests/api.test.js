@@ -271,3 +271,23 @@ test('Director needs a fresh email code, limited to five guesses and one session
  assert.equal((await a.state()).user.role,'Director')
  assert.equal((await verify(third,delivery.code)).status,403)
 })
+
+test('Approved budgets and repeat sign-in on a verified personal browser',async t=>{
+ const token=randomBytes(32).toString('hex')
+ let delivery
+ const client=await serve(t,{demo:true,inMemory:true,env:{DEMO:'1',DIRECTOR_EMAIL:email,ACTIVATION_DIGEST:createHash('sha256').update(token).digest('hex')},deliver:async d=>{delivery=d}})
+ const a=client()
+ await a.post('/api/activate',{token,password,name:'Admin'})
+ const login=()=>a.post('/api/login',{email,password})
+ const {challenge}= (await login()).data
+ const result=await a.post('/api/otp/verify',{challenge,code:delivery.code,trust:true})
+ const cookies=result.headers.getSetCookie().map(c=>c.split(';')[0])
+ const device=cookies.find(c=>c.startsWith('__Host-hrm-trusted='))
+ assert.ok(device)
+ const verified=client(cookies.join('; '))
+ await verified.create('budgets',{name:'Marketing',status:'Approved',amount:20000,date:'2026-12-22'})
+ await verified.post('/api/logout',{})
+ const repeat=await client(device).post('/api/login',{email,password})
+ assert.ok(repeat.data.ok)
+ assert.ok((await client().post('/api/login',{email,password})).data.challenge)
+})

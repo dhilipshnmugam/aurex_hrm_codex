@@ -19,16 +19,17 @@ function Helix(){
   }
  }
  return <svg viewBox="0 0 640 730" className="ax-helix" aria-hidden="true" preserveAspectRatio="xMidYMid slice"><defs>
- <linearGradient id="filament"><stop stopColor="#8ffff2"/><stop offset="1" stopColor="#73bfed"/></linearGradient>
- <radialGradient id="bead" cx="35%" cy="24%" r="75%"><stop stopColor="white"/><stop offset=".35" stopColor="#8affdc"/><stop offset="1" stopColor="#1aa990"/></radialGradient>
- <radialGradient id="blue" cx="35%" cy="24%" r="75%"><stop stopColor="#f5ffff"/><stop offset=".35" stopColor="#a8f0ff"/><stop offset="1" stopColor="#238fb0"/></radialGradient>
+ <linearGradient id="filament"><stop stopColor="#eaf2ff"/><stop offset="1" stopColor="#73bfed"/></linearGradient>
+ <radialGradient id="bead" cx="35%" cy="24%" r="75%"><stop stopColor="white"/><stop offset=".35" stopColor="#eaf2ff"/><stop offset="1" stopColor="#3975c4"/></radialGradient>
+ <radialGradient id="blue" cx="35%" cy="24%" r="75%"><stop stopColor="#eaf2ff"/><stop offset=".35" stopColor="#a8f0ff"/><stop offset="1" stopColor="#238fb0"/></radialGradient>
  </defs>
- {Array.from({length:150},(_,i)=><circle key={i} cx={(i*217.43)%640} cy={(i*i*57.36)%730} r={i%7===0?2:1} fill="#befefa" opacity={.07+(i%8)*.055}/>)}
+ {Array.from({length:150},(_,i)=><circle key={i} cx={(i*217.43)%640} cy={(i*i*57.36)%730} r={i%7===0?2:1} fill="#eaf2ff" opacity={.07+(i%8)*.055}/>)}
  <g transform="rotate(36 320 340) translate(5 -70)">{points.sort((a,b)=>a.z-b.z).map(p=>p.node)}</g></svg>
 }
 export default function Auth({status,token,clearToken,api,refresh}){
  const [name,setName]=useState(''), [email,setEmail]=useState(''), [password,setPassword]=useState(''),[confirm,setConfirm]=useState('')
  const [error,setError]=useState(''), [busy,setBusy]=useState(false), [help,showHelp]=useState(false)
+ const [trust,setTrust]=useState(false)
  const [nonce,setNonce]=useState(''),[code,setCode]=useState('')
  const demo=DEMO_CLIENT && status.demo
  async function submit(e,profile,resend=false){
@@ -36,7 +37,7 @@ export default function Auth({status,token,clearToken,api,refresh}){
   if(token && confirm!==password)return setError('Enter the same password in both fields.')
   setBusy(true);setError('')
   try{
-   if(nonce&&!resend)await api('/api/otp/verify','POST',{challenge:nonce,code})
+   if(nonce&&!resend)await api('/api/otp/verify','POST',{challenge:nonce,code,trust})
    else if(token)await api('/api/activate','POST',{token,password,name:name.trim()})
    else {const result=await api('/api/login','POST',profile?{email:profile.email,password:demoPassword}:{email:email.trim(),password})
     if(result.challenge){setNonce(result.challenge);setCode('');return}
@@ -52,6 +53,7 @@ export default function Auth({status,token,clearToken,api,refresh}){
  {nonce?<><h1>Check your email</h1><p>Enter the six-digit code sent to {email}. It expires in five minutes.</p>
  <form className="ax-form" onSubmit={submit}>
  <label className="ax-field">Verification code<input required autoFocus autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={code} onChange={e=>setCode(e.target.value.replace(/[^0-9]/g,''))}/></label>
+ <label className="ax-check"><input type="checkbox" checked={trust} onChange={e=>setTrust(e.target.checked)}/>Trust this browser for 30 days (personal devices only)</label>
  <ErrorBox text={error}/>
  <button className="ax-button ax-primary ax-submit" disabled={busy}>{busy?<Wait/>:'Verify and sign in'}</button>
  <button type="button" className="ax-link" disabled={busy} onClick={e=>submit(e,null,true)}>Send a new code</button>

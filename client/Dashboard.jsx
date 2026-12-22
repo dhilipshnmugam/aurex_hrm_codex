@@ -8,7 +8,7 @@ import { financeCategory, financeTotals, modules, roles, stockOf, visibleFields 
 import { dateText } from './common.jsx'
 import './dashboard.css'
 
-const teal = '#098e81', indigo = '#7166db', blue = '#3881d3', gold = '#e19b30'
+const teal = '#3975c4', indigo = '#7166db', blue = '#3881d3', gold = '#e19b30'
 const palette = [teal, indigo, '#f1b657', '#66bbd6', '#9aa5b8']
 const rupees = n => '₹' + n.toLocaleString('en-IN', { maximumFractionDigits: 2 })
 function compact(n, digits = 2) {
@@ -53,6 +53,7 @@ function buildSeries(records, period, today) {
 function metrics(rows) {
   return {
     ...financeTotals(rows),
+    budget:sum(byKind(rows,'budgets').filter(r=>r.status==='Approved')),
     orders: byKind(rows, 'sales').filter(booked).length,
     service: byKind(rows, 'service').filter(r => r.status !== 'Cancelled').length,
     joined: byKind(rows, 'employees').length
@@ -366,7 +367,7 @@ export default function Dashboard({ state, navigate, onCreate }) {
     finance ? { key: 'expenses', name: 'expenses', label: 'Expenses', color: indigo } :
       { key: 'purchases', name: 'purchases', label: 'Purchases', color: indigo }
   ]
-  const title = role === 'HR' ? 'People' : role
+
   const stats = hr ? [
     ['joined', 'New employees', UserCheck, teal, 'employees'],
     ['people', 'Employees', Users, indigo, 'employees', people.length, people.filter(p => p.status === 'On leave').length + ' on leave'],
@@ -380,7 +381,7 @@ export default function Dashboard({ state, navigate, onCreate }) {
   ]
   return <section className="dx-dashboard">
     <div className="dx-heading">
-      <h1>{title} overview</h1>
+      <h1>KPI Dashboard</h1>
       <div className="dx-actions">
         <label className="dx-period" title={series.dates}>
           <CalendarDays size={16} />
@@ -405,6 +406,13 @@ export default function Dashboard({ state, navigate, onCreate }) {
           previous={previous} changed={total - previous} />
       })}
     </div>
+    {finance&&<button className="ax-budget ax-card" onClick={()=>navigate('budgets')}>
+      <span>Approved budget<strong>{rupees(series.totals.budget)}</strong></span>
+      <span>Paid expenses<strong>{rupees(series.totals.expenses)}</strong></span>
+      <span>{series.totals.budget>=series.totals.expenses?'Remaining':'Over budget'}<strong>{rupees(Math.abs(series.totals.budget-series.totals.expenses))}</strong></span>
+      <span>Budget used<strong>{series.totals.budget?Math.round(series.totals.expenses/series.totals.budget*100)+'%':'No allocation'}</strong></span>
+      <progress aria-label="Budget used" max={series.totals.budget||1} value={series.totals.budget?series.totals.expenses:0}/>
+    </button>}
     <div className="dx-charts">
       <TrendChart key={period} series={series} lines={lines} money={!hr} />
       <Donut key={period + '-donut'} entries={hr ? model.teamMix : model.mix} money={!hr}

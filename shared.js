@@ -149,6 +149,9 @@ export const modules = {
     columns: ['team', 'channel', 'date', 'budget'],
     attachments: ['Promotional media', 'Creative brief', 'Report', 'Document'], ai: true
   }),
+  budgets: define('Budget','budget allocation','BGT','Allocation name',['Draft','Approved','Cancelled'],[
+    date('Allocation date'),currency('amount','Budget amount',required),field('team','Team or cost centre'),field('owner','Budget owner')
+  ],{columns:['date','team','owner','amount'],summary:'Only approved allocations count towards the budget on the KPI Dashboard.'}),
   finance: define('Finance', 'entry', 'FIN', 'Description', ['Pending', 'Paid', 'Cancelled'], [
     choice('type', 'Category', ['Expense', 'Purchase', 'Sale', 'Investment'], required),
     date('Transaction date'), currency('amount', 'Amount', required),
@@ -198,7 +201,7 @@ export const roles = {
   Director: { read: all, write: all },
   HR: { read: ['departments', 'employees'], write: ['departments', 'employees'] },
   Operations: { read: ['departments', 'employees', ...operations], write: operations },
-  Finance: { read: all.filter(k => !['departments', 'marketing'].includes(k)), write: ['finance', 'sales', 'investors'] },
+  Finance: { read: all.filter(k => !['departments', 'marketing'].includes(k)), write: ['budgets', 'finance', 'sales', 'investors'] },
   Investor: { read: ['investors'], write: [] }
 }
 

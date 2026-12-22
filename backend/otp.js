@@ -10,7 +10,7 @@ export async function sendCode({ticket,code}){
 }
 
 export async function challenge(db,user,deliver){
- await throttle(db,[['otp-send:'+user.id,5]])
+ await throttle(db,[['otp-send:'+user.id,5]],30000)
  const nonce=token(),ticket=token(),code=String(randomInt(100000,1000000))
  await db.write(async sql=>{
   const [current]=await sql('SELECT * FROM hrm_users WHERE id=? AND is_active=1',[user.id])
@@ -45,7 +45,8 @@ export function verification(app,db,cookie){
   const {challenge:nonce,code}=req.body
   const error='Incorrect or expired code. Try again or request a new code.'
   check(typeof nonce==='string'&&nonce.length===43&&typeof code==='string'&&/^\d{6}$/.test(code),400,error)
-  await throttle(db,[['otp-verify:'+req.ip,60]])
+  await throttle(db,[['otp-verify:'+req.ip,60]],30000)
+  const device=req.body.trust===true?token():null
   const session=await db.write(async sql=>{
     const [c]=await sql('SELECT * FROM hrm_codes WHERE challenge=? AND expires>? AND tries<5',[digest(nonce),Date.now()])
     if(!c)return null
@@ -64,10 +65,13 @@ export function verification(app,db,cookie){
     }
     await sql('DELETE FROM hrm_codes WHERE user_id=?',[user.id])
     await sql('DELETE FROM hrm_limits WHERE bucket=?',[digest('login:'+c.email)])
+    await sql('DELETE FROM hrm_trusted WHERE expires<=?',[Date.now()])
+    if(device)await sql('INSERT INTO hrm_trusted (device,user_id,credential,expires) VALUES (?,?,?,?)',[digest(device),user.id,c.credential,Date.now()+2592000000])
     await audit(sql,user.display_name,'Signed in with email OTP',c.email)
     return issueSession(sql,req,user.id)
   })
   check(session,403,error)
+  if(device)res.cookie('__Host-hrm-trusted',device,{secure:true,httpOnly:true,sameSite:'strict',path:'/',maxAge:2592000000})
   cookie.set(res,session)
   res.json({ok:true})
  })

@@ -6,9 +6,9 @@ import {Access,ChangePassword} from './Access.jsx'
 import Dashboard from './Dashboard.jsx'
 import Records from './Records.jsx'
 
-const icons={overview:LayoutDashboard,departments:Building2,employees:Users,vendors:Store,inventory:Package,purchases:ShoppingCart,distributors:Handshake,sales:ChartNoAxesCombined,service:Wrench,marketing:Megaphone,finance:Wallet,investors:BadgeIndianRupee,projects:FolderKanban,access:ShieldCheck}
-const groups=[['',['overview']],['People',['employees','departments']],['Operations',['inventory','vendors','purchases','distributors','sales','service','marketing','projects']],['Management',['finance','investors','access']]]
-function title(k){return k==='overview'?'Overview':k==='access'?'Access':modules[k]?.title}
+const icons={kpi:LayoutDashboard,budgets:BadgeIndianRupee,overview:LayoutDashboard,departments:Building2,employees:Users,vendors:Store,inventory:Package,purchases:ShoppingCart,distributors:Handshake,sales:ChartNoAxesCombined,service:Wrench,marketing:Megaphone,finance:Wallet,investors:BadgeIndianRupee,projects:FolderKanban,access:ShieldCheck}
+const groups=[['',['overview','kpi']],['People',['employees','departments']],['Operations',['inventory','vendors','purchases','distributors','sales','service','marketing','projects']],['Management',['budgets','finance','investors','access']]]
+function title(k){return k==='kpi'?'KPI Dashboard': k==='overview'?'Overview':k==='access'?'Access':modules[k]?.title}
 function alertsFor(records){
  const now = Date.now()+330*60*1000
  let alerts=[]
@@ -69,7 +69,7 @@ function route(){
 export default function Workspace({state,api,refresh,notify,logout}){
  const {user,records}=state
  const portal=user.role==='Investor'
- const available=user.rights?user.rights.read:portal?['overview']:['overview',...roles[user.role].read,...(user.role==='Director'?['access']:[])]
+ const available=user.rights?user.rights.read:portal?['overview']:['overview','kpi',...roles[user.role].read,...(user.role==='Director'?['access']:[])]
  const [where,move]=useState(route),[overlay,show]=useState(null),[menu,setMenu]=useState(false),[nav,setNav]=useState(false)
  const [compressed,compress]=useState(()=>localStorage.getItem('ax-small')==='yes')
  const [sync,setSync]=useState(false), profile=useRef(null),side=useRef(null)
@@ -122,10 +122,19 @@ export default function Workspace({state,api,refresh,notify,logout}){
  <button onClick={logout}><LogOut/> Sign out</button></div>}</div>
  </div></header>
  <main className="ax-body-content">
- {portal?<Portal state={state}/>:page==='overview'?<Dashboard state={state} onCreate={()=>show('create')} navigate={navigate}/>:page==='access'?<Access {...{state,api,refresh,notify,navigate}}/>:
+ {portal?<Portal state={state}/>:page==='overview'?<Overview available={available} navigate={navigate}/>:page==='kpi'?<Dashboard state={state} onCreate={()=>show('create')} navigate={navigate}/>:page==='access'?<Access {...{state,api,refresh,notify,navigate}}/>:
  <Records key={page} kind={page} state={state} open={where.id} onOpen={id=>navigate(page,id)} {...{api,refresh,notify,navigate}}/>}
  </main></div>
  {overlay==='password'?<ChangePassword {...{api,refresh,notify}} close={hide}/>:overlay&&<Finder mode={overlay} items={available} {...{state,navigate,alerts}} close={hide}/>}
  </div>
 }
 
+
+function Overview({available,navigate}){
+ return <section className="ax-page"><div className="ax-heading"><h1>Overview</h1></div>
+ <div className="ax-launch">{['employees','departments','sales','kpi','vendors','investors','budgets','finance','inventory','purchases','distributors','service','marketing','projects','access'].filter(k=>available.includes(k)).map(k=>{
+ const Icon=icons[k]
+ return <a href={'#'+k} key={k} onClick={e=>{if(!e.ctrlKey&&!e.metaKey){e.preventDefault();navigate(k)}}}>
+ <span><Icon size={26} strokeWidth={1.7}/></span><ArrowUpRight size={17}/><strong>{title(k)}</strong>
+ </a>})}</div></section>
+}

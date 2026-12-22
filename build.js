@@ -11,13 +11,14 @@ const bundle = await build({
 })
 const main = Object.entries(bundle.metafile.outputs).find(([,v])=>v.entryPoint==='client/main.jsx')
 const asset = p => p.replace(/^dist/, '')
+await copyFile('client/aurex.png','dist/aurex.png')
 await copyFile('client/mark.svg','dist/mark.svg')
 await writeFile('dist/index.html', `<!doctype html>
 <html lang="en-IN"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow,noarchive">
-<meta name="theme-color" content="#087f75">
+<meta name="theme-color" content="#144c91">
 <meta name="referrer" content="no-referrer">
 <title>Aurex HRM · Aurex Biotech</title>
 <link rel="icon" type="image/svg+xml" href="/mark.svg">

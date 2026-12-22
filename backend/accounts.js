@@ -94,6 +94,7 @@ export function accounts(app, { db, initial, cookie, otp, deliver=sendCode }) {
         user = await addUser(sql, { ...user, name: displayName }, passwordHash)
         await sql('UPDATE hrm_install SET activated=1 WHERE id=1')
       }
+      await sql('DELETE FROM hrm_trusted WHERE user_id=?', [user.id])
       await sql('DELETE FROM hrm_sessions WHERE user_id=?', [user.id])
       await audit(sql, displayName, 'Activated account', user.email)
       if(otp&&user.role==='Director')return null
@@ -107,18 +108,25 @@ export function accounts(app, { db, initial, cookie, otp, deliver=sendCode }) {
   app.post('/api/login', async (req, res) => {
     let login=String(req.body.email||'').trim()
     if(/^EMP-[A-Z0-9]+$/i.test(login)){
-      await throttle(db,[['employee:'+req.ip,120]])
+      await throttle(db,[['employee:'+req.ip,120]],30000)
       const [match]=await db.read(sql=>sql('SELECT u.email FROM hrm_users u JOIN hrm_employee_access a ON a.user_id=u.id WHERE a.employee_id=?',[login.toUpperCase()]))
       check(match,401,'Incorrect email or password.')
       login=match.email
     }
     const email = cleanEmail(login)
     const key = 'login:' + email
-    await throttle(db, [['ip:' + req.ip, 120], [key, 10]])
+    await throttle(db, [['ip:' + req.ip, 120]],30000)
     const [user] = await db.read(sql => sql('SELECT u.id,u.password_hash,u.role_name,u.email AS original_email,p.email AS pending FROM hrm_users u LEFT JOIN hrm_pending_email p ON p.user_id=u.id WHERE ((p.email IS NULL AND u.email=?) OR p.email=?) AND u.is_active=1', [email,digest(email)]))
     const invalid = 'Incorrect email or password.'
-    check(await verifyPassword(req.body.password, user?.password_hash), 401, invalid)
-    if(otp&&user.role_name==='Director')return res.json(await challenge(db,{...user,destination:email},deliver))
+    await throttle(db,[[key,8]],30000)
+    if(!await verifyPassword(req.body.password, user?.password_hash)){
+      check(false,401,invalid)
+    }
+    await db.write(sql=>sql('DELETE FROM hrm_limits WHERE bucket=?',[digest('30000:'+key)]))
+    const browser=req.headers.cookie?.match(/(?:^|; *)__Host-hrm-trusted=([A-Za-z0-9_-]{43})(?:;|$)/)?.[1]
+    const trusted=otp&&user.role_name==='Director'&&!user.pending&&browser&&await db.read(async sql=>
+      (await sql('SELECT device FROM hrm_trusted WHERE device=? AND user_id=? AND credential=? AND expires>?',[digest(browser),user.id,digest(user.password_hash),Date.now()])).length)
+    if(otp&&user.role_name==='Director'&&!trusted)return res.json(await challenge(db,{...user,destination:email},deliver))
     const session = await db.write(async sql => {
       const [current] = await sql('SELECT display_name,password_hash,role_name FROM hrm_users WHERE id=? AND is_active=1', [user.id])
       check(current && current.role_name===user.role_name && current.password_hash === user.password_hash, 401, invalid)
@@ -156,6 +164,7 @@ export function accounts(app, { db, initial, cookie, otp, deliver=sendCode }) {
     const session = await db.write(async sql => {
       await authenticate(sql, req)
       await sql('UPDATE hrm_users SET password_hash=? WHERE id=?', [hash, user.id])
+      await sql('DELETE FROM hrm_trusted WHERE user_id=?', [user.id])
       await sql('DELETE FROM hrm_sessions WHERE user_id=?', [user.id])
       await audit(sql, user.name, 'Changed password', user.email)
       return issueSession(sql, req, user.id)
@@ -232,6 +241,7 @@ export function accounts(app, { db, initial, cookie, otp, deliver=sendCode }) {
         invite ? digest(invite) : retain ? user.invite_hash : null,
         invite ? Date.now() + invitationLifetime : retain ? user.invite_expires : null, user.id
       ])
+      await sql('DELETE FROM hrm_trusted WHERE user_id=?', [user.id])
       await sql('DELETE FROM hrm_sessions WHERE user_id=?', [user.id])
       const action = reset ? 'Reset access' : !active ? 'Disabled access' : 'Updated access'
       await audit(sql, actor.name, action, user.email + ' · ' + role)

@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 // Use the same schema and parameterized statements for MySQL and the loopback demo.
 // ISO-8601 timestamps are UTC. Expiry times are Unix epoch milliseconds.
 const tables = [
+  `hrm_trusted (device CHAR(64) PRIMARY KEY,user_id VARCHAR(48),credential CHAR(64),expires BIGINT)`,
   `hrm_codes (user_id VARCHAR(48) PRIMARY KEY,challenge CHAR(64) UNIQUE,proof CHAR(64),ticket CHAR(64) UNIQUE,email VARCHAR(254),credential CHAR(64),expires BIGINT,tries INTEGER)`,
   `hrm_pending_email (user_id VARCHAR(48) PRIMARY KEY,email VARCHAR(254) UNIQUE)`,
   `hrm_install (
