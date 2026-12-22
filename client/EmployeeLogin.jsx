@@ -2,9 +2,9 @@ import React,{useState} from 'react'
 import {KeyRound} from 'lucide-react'
 import {Password,ErrorBox} from './common.jsx'
 import {modules} from '../shared.js'
-export default function EmployeeLogin({employee,state,api,refresh,notify}){
+export default function EmployeeLogin({employee,state,api,refresh,notify,standalone=false,done}){
  const account=state.users.find(u=>u.employeeId===employee.id)
- const [open,setOpen]=useState(false),[email,setEmail]=useState(account?.email||employee.email||''),[password,setPassword]=useState('')
+ const [open,setOpen]=useState(standalone),[email,setEmail]=useState(account?.email||employee.email||''),[password,setPassword]=useState('')
  const [active,enable]=useState(account?.active??true),[busy,setBusy]=useState(false),[error,setError]=useState('')
  const [levels,set]=useState(Object.fromEntries(Object.keys(modules).map(k=>[k,account?.rights.write.includes(k)?'Manage':account?.rights.read.includes(k)?'View':'Hidden'])))
  async function save(e){
@@ -12,12 +12,12 @@ export default function EmployeeLogin({employee,state,api,refresh,notify}){
   const keys=Object.keys(levels)
   try{
    await api('/api/employee-login/'+employee.id,'PUT',{email,password,active,read:keys.filter(k=>levels[k]!=='Hidden'),write:keys.filter(k=>levels[k]==='Manage')})
-   setPassword('');await refresh();setOpen(false);notify('Employee login saved')
+   setPassword('');await refresh();setOpen(false);done?.();notify('Employee login saved')
   }catch(err){setError(err.message)}finally{setBusy(false)}
  }
  return <section style={{marginBottom:20}}>
- <button className="ax-button ax-primary" aria-expanded={open} onClick={()=>setOpen(!open)}><KeyRound/>Login access</button>
- <small style={{marginLeft:12}}>{account?account.active?'Enabled':'Disabled':'No login yet'}</small>
+ {!standalone&&<><button className="ax-button ax-primary" aria-expanded={open} onClick={()=>setOpen(!open)}><KeyRound/>Login access</button>
+ <small style={{marginLeft:12}}>{account?account.active?'Enabled':'Disabled':'No login yet'}</small></>}
  {open&&<form className="ax-form rc-advice" onSubmit={save}>
  <strong>{employee.name} · {employee.id}</strong>
  <label className="ax-field">Login email<input required type="email" autoComplete="off" value={email} onChange={e=>setEmail(e.target.value)}/></label>

@@ -15,7 +15,11 @@ test('Every role can render its dashboard and authorized directories with empty 
    if(role!=='Investor')renderToString(h(mod.exports.Dashboard,{state}))
    for(const kind of roles[role].read){
     for(const open of [null,...roles[role].write.includes(kind)?['new']:[]])
-     renderToString(h(mod.exports.Records,{kind,state,open}))
+     {
+       const html=renderToString(h(mod.exports.Records,{kind,state,open}))
+       if(kind==='employees' && html.includes('Login access')!==(role==='Director'))throw Error('Unexpected login access visibility')
+       if(kind==='employees' && records.length && role==='Director' && !html.includes('Create login'))throw Error('Missing employee login button')
+     }
    }
   }
  }

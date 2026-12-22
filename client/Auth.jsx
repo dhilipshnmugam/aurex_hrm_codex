@@ -55,7 +55,7 @@ export default function Auth({status,token,clearToken,api,refresh}){
  {token&&<Password value={confirm} onChange={setConfirm} label="Confirm password" id="confirm" placeholder="Re-enter your password"/>}
  {!token&&<button className="ax-link ax-help" type="button" onClick={()=>showHelp(true)}>Forgot password?</button>}
  <ErrorBox text={error||status.error||(!status.ready&&'The workspace is starting up. Refresh the page in a moment.')}/>
- <button disabled={busy||!status.ready} className="ax-button ax-primary ax-submit" type="submit">{busy?<Wait/>:<>{token?'Activate account':'Sign in'} <ArrowRight/></>}</button>
+ <button disabled={busy||!status.ready} className="ax-button ax-primary ax-submit" type="submit">{busy?<Wait/>:<>{token?'Activate account':'Log in'} <ArrowRight/></>}</button>
  {token&&<button type="button" className="ax-link" onClick={()=>{setPassword('');clearToken()}}>Return to sign in</button>}
  {demo&&!token&&<div className="ax-demo"><strong><Beaker size={15}/> Local preview · Sample data</strong><div>{profiles.map(p=><button type="button" disabled={busy} key={p.role} onClick={e=>submit(e,p)}>{p.role}</button>)}</div></div>}
  </form>}

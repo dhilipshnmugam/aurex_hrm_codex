@@ -118,3 +118,11 @@
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 @media print{.ax-sidebar,.ax-bar,.ax-toast{display:none!important}.ax-body{margin:0}.ax-body-content{padding:0}}
+
+.ax-button.ax-login-action{color:#066b64;border-color:#91d4ca;background:#e5f6f2}
+.rc-login-link{margin:5px 0 0 42px;font-size:12px}
+.ax-login .ax-submit{width:100%;flex:none;min-height:48px}
+.ax-modal .rc-advice{padding:12px;background:#f5f9fa}
+.ax-modal .rc-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ax-modal .rc-field,.ax-modal .ax-field{min-width:0}
+@media(max-height:750px){.ax-login-side{padding-block:12px;gap:12px}.ax-form-panel{padding:4px 0}.ax-form-panel>p{margin:6px 0 14px}.ax-form-panel .ax-form{gap:13px}.ax-login-caption{display:none}}

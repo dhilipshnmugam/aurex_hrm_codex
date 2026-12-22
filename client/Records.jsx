@@ -11,7 +11,7 @@ import {
   applies, financeCategory, financeTotals, invoiceTotals, lockEnd, modules,
   movementOf, roles, stockOf, validateRecord, visibleFields
 } from '../shared.js'
-import { dateText, ErrorBox, initials, Wait } from './common.jsx'
+import { Modal, dateText, ErrorBox, initials, Wait } from './common.jsx'
 import EmployeeLogin from './EmployeeLogin.jsx'
 import './records.css'
 
@@ -126,7 +126,11 @@ const ledgerColumns = [
   { key: 'amount', label: 'Amount', type: 'money' }, { key: 'status', label: 'Status' }
 ]
 
-function Directory({ kind, state, navigate, onOpen }) {
+function Directory({ kind, state, navigate, onOpen, api, refresh, notify }) {
+  const director = kind==='employees' && state.user.role==='Director'
+  const [picker,choose]=useState(null)
+  const staff=director?state.records.filter(r=>r.kind==='employees'):[]
+  const selected=staff.find(r=>r.id===picker)
   const config = modules[kind]
   const role = state.user.role
   const writable = (state.user.rights??roles[role]).write.includes(kind)
@@ -176,9 +180,14 @@ function Directory({ kind, state, navigate, onOpen }) {
           onClick={() => downloadCSV(linked ? view : kind, [{ key: 'id', label: 'ID' }, ...(linked ? ledgerColumns : fields)], results)}>
           <Download/> Export CSV
         </button>
+        {director&&<button className="ax-button ax-login-action" onClick={()=>choose('pick')}>Login access</button>}
         {writable && <button className="ax-button ax-primary" onClick={() => onOpen('new')}><Plus/>Add {config.singular}</button>}
       </div>
     </div>
+    {director&&picker&&<Modal title="Employee login access" close={()=>choose(null)}>
+      {staff.length?<><label className="ax-field">Employee<select value={picker} onChange={e=>choose(e.target.value)}><option value="pick">Choose employee</option>{staff.map(r=><option key={r.id} value={r.id}>{r.name} ({r.id})</option>)}</select></label>
+      {selected&&<EmployeeLogin key={selected.id} employee={selected} standalone done={()=>choose(null)} {...{state,api,refresh,notify}}/>}</>:<div className="ax-form"><p>Save an employee first to assign their email, password and permissions.</p><button className="ax-button ax-primary" onClick={()=>{choose(null);onOpen('new')}}>Add employee</button></div>}
+    </Modal>}
     {['inventory', 'finance'].includes(kind) && <Stats {...{ kind, records: state.records, rows, view }} onView={changeView}/>}
     <div className="ax-card rc-card">
       {kind === 'finance' && <div className="rc-ledger"><h2>{linked ? financeLabels[view] + ' breakdown' : 'Manual entries'}</h2>
@@ -207,10 +216,10 @@ function Directory({ kind, state, navigate, onOpen }) {
             })}<th aria-label="Details"/></tr></thead>
             <tbody>{results.slice(start, start + perPage).map(row => <tr key={row.id} onClick={() => visit(row)}>
               {columns.map(f => <td key={f.key} data-label={f.label} data-field={f.key}>
-                {f.key === 'name' ? <button className="rc-name" onClick={e => { e.stopPropagation(); visit(row) }}>
+                {f.key === 'name' ? <><button className="rc-name" onClick={e => { e.stopPropagation(); visit(row) }}>
                   {['employees', 'investors'].includes(kind) && <span className="rc-tile">{initials(row.name)}</span>}
                   <span><strong>{row.name}</strong><small>{row.id}{row.expired ? ' · Expired' : ''}</small></span>
-                </button> : f.key === 'status' ? <Status value={row.status}/> :
+                </button>{director&&<button className="ax-link rc-login-link" onClick={e=>{e.stopPropagation();choose(row.id)}}>{state.users.some(u=>u.employeeId===row.id)?'Manage login':'Create login'}</button>}</> : f.key === 'status' ? <Status value={row.status}/> :
                   <span className={f.key === 'balance' && row.low ? 'rc-low' : ''}>
                     {formatted(row[f.key], f.type)}{f.key === 'balance' && row.low ? ' · Low' : ''}
                   </span>}
