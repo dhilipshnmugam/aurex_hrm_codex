@@ -140,3 +140,38 @@
 .ax-budget progress{grid-column:1/-1;width:100%;height:10px;accent-color:#174d94}
 @media(min-width:1001px){.ax-compact .ax-brand img{width:46px;object-fit:cover;object-position:left}}
 @media(max-width:680px){.ax-launch,.ax-budget{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ax-launch a{padding:16px 12px}.ax-launch strong,.ax-budget strong{font-size:14px}.ax-launch a>svg{right:10px;top:14px}}
+
+.ax-modal.wide{width:min(680px,calc(100% - 24px));padding:24px 26px 0}
+.ax-modal.wide>.ax-form{padding-bottom:24px}
+.perm{margin-top:16px;display:grid;gap:14px;font-size:13px}
+.perm-status,.perm-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.perm-status strong{font-size:15px;overflow-wrap:anywhere}
+.perm-status h3{font-size:16px;letter-spacing:-.4px}
+.perm-status select{border:1px solid #dce4ee;border-radius:8px;padding:6px;background:white;margin-left:4px}
+.perm-login{display:grid;grid-template-columns:1.2fr 1fr;gap:14px;padding-bottom:18px;border-bottom:1px solid var(--ax-line)}
+.perm-login .ax-button{height:43px}
+.perm p,.perm small{font-size:12px;line-height:1.55;color:#596c86}
+.perm-filter,.perm-row>div{display:flex;background:#f0f4fa;border-radius:9px;padding:4px;gap:3px}
+.perm-filter button,.perm-row button{flex:1;padding:8px 6px;border-radius:7px;color:#536681;font-weight:550;font-size:12px}
+.perm-filter b{font-size:11px;margin-left:4px}
+.perm-filter button[aria-pressed=true]{background:#092d54;color:white}
+.perm-list{max-height:34dvh;overflow:auto;scrollbar-width:thin;padding-right:5px}
+.perm-row{border-bottom:1px solid #ebeff5;padding:9px 0}
+.perm-row strong{font-weight:560}
+.perm-row button{min-width:74px;padding:6px}
+.perm-row button[aria-pressed=true]{background:white;color:#114e99;box-shadow:0 1px 4px #092d5426}
+.perm-row button:first-child[aria-pressed=true]{color:#526076}
+.perm-row button:last-child[aria-pressed=true]{background:#174e94;color:white}
+.perm-row button:disabled{opacity:.35}
+.perm footer{background:white;position:sticky;bottom:0;padding:14px 0;border-top:1px solid #e5ebf4;z-index:2}
+.perm footer .ax-error{margin-bottom:8px}
+.ax-launch{grid-template-columns:repeat(auto-fill,minmax(min(218px,100%),1fr));gap:16px}
+.ax-launch a{transition:transform .18s,box-shadow .18s,border-color .18s}
+.ax-launch a:hover{transform:translateY(-2px)}
+.ax-launch small{font-size:12px;color:#5d7088;margin-top:-14px}
+.ax-launch span{border-radius:15px}
+.rc-grid th{background:#f4f7fb}
+.rc-grid tbody tr:hover{background:#eff5ff}
+.rc-name .rc-tile{border-radius:11px;width:36px;height:36px}
+.rc-status{font-weight:600}
+@media(max-width:680px){.ax-launch{grid-template-columns:repeat(2,minmax(0,1fr))}.ax-modal.wide{padding:16px 14px 0}.perm-login{grid-template-columns:1fr}.perm-row{flex-wrap:wrap}.perm-row>div{width:100%}.perm-filter button{font-size:11px;padding:6px 1px}.perm-filter b{display:block;margin:0}.perm-list{max-height:40dvh}.perm-status select{width:112px}.perm-status{flex-wrap:wrap}}

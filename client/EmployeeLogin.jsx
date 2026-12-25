@@ -7,6 +7,11 @@ export default function EmployeeLogin({employee,state,api,refresh,notify,standal
  const [open,setOpen]=useState(standalone),[email,setEmail]=useState(account?.email||employee.email||''),[password,setPassword]=useState('')
  const [active,enable]=useState(account?.active??true),[busy,setBusy]=useState(false),[error,setError]=useState('')
  const [levels,set]=useState(Object.fromEntries(Object.keys(modules).map(k=>[k,account?.rights.write.includes(k)?'Manage':account?.rights.read.includes(k)?'View':'Hidden'])))
+ const [filter,filterBy]=useState('All'),[reset,resetting]=useState(false)
+ const options=['Hidden','View','Manage']
+ const keys=Object.keys(levels)
+ const shown=keys.filter(k=>filter==='All'||levels[k]===filter)
+ const apply=level=>{set(Object.fromEntries(keys.map(k=>[k,k==='employees'&&level==='Manage'?'View':level])));filterBy('All')}
  async function save(e){
   e.preventDefault();setBusy(true);setError('')
   const keys=Object.keys(levels)
@@ -18,13 +23,21 @@ export default function EmployeeLogin({employee,state,api,refresh,notify,standal
  return <section style={{marginBottom:20}}>
  {!standalone&&<><button className="ax-button ax-primary" aria-expanded={open} onClick={()=>setOpen(!open)}><KeyRound/>Login access</button>
  <small style={{marginLeft:12}}>{account?account.active?'Enabled':'Disabled':'No login yet'}</small></>}
- {open&&<form className="ax-form rc-advice" onSubmit={save}>
- <strong>{employee.name} · {employee.id}</strong>
+ {open&&<form className="perm" onSubmit={save}>
+ <div className="perm-status"><strong>{employee.name}</strong><label className="ax-check"><input type="checkbox" checked={active} onChange={e=>enable(e.target.checked)}/>Allow sign-in</label></div>
+ <div className="perm-login">
  <label className="ax-field">Login email<input required type="email" autoComplete="off" value={email} onChange={e=>setEmail(e.target.value)}/></label>
- <Password label={account?'New password (leave blank to keep)':'Set password'} required={!account} value={password} onChange={setPassword} placeholder="At least 12 characters"/>
- <label className="ax-check"><input style={{width:17}} type="checkbox" checked={active} onChange={e=>enable(e.target.checked)}/>Allow sign-in</label>
- <p>View allows reading and downloads. Manage also allows creating, editing and deleting records. Sales requires inventory access for product selection.</p>
- <div className="rc-fields">{Object.entries(modules).map(([k,m])=><label className="ax-field" key={k}>{m.title}<select value={levels[k]} onChange={e=>set({...levels,[k]:e.target.value})}><option>Hidden</option><option>View</option>{k!=='employees'&&<option>Manage</option>}</select></label>)}</div>
- <ErrorBox text={error}/><button disabled={busy} className="ax-button ax-primary">Save login access</button></form>}
+ {account&&!reset?<div className="ax-field"><span>Password</span><button type="button" className="ax-button" onClick={()=>resetting(true)}><KeyRound/>Reset password</button></div>:
+ <Password label={account?'New password':'Set password'} required value={password} onChange={setPassword} placeholder="At least 12 characters"/>}
+ </div>
+ {account&&reset&&<button className="ax-link" type="button" onClick={()=>{resetting(false);setPassword('')}}>Keep existing password</button>}
+ <div className="perm-status"><h3>Module access</h3><label>Set all <select aria-label="Set all permissions" value="" onChange={e=>apply(e.target.value)}><option disabled value="">Choose level</option>{options.map(o=><option key={o}>{o}</option>)}</select></label></div>
+ <p>View includes downloads. Manage also allows adding, editing and deleting records. The employee directory is view only.</p>
+ <div className="perm-filter">{['All',...options].map(o=><button type="button" key={o} aria-pressed={filter===o} onClick={()=>filterBy(o)}>{o} <b>{keys.filter(k=>o==='All'||levels[k]===o).length}</b></button>)}</div>
+ <div className="perm-list">{shown.map(k=><div key={k} className="perm-row"><strong>{modules[k].title}</strong>
+ <div role="group" aria-label={modules[k].title}>{options.map(o=><button type="button" key={o} disabled={k==='employees'&&o==='Manage'} aria-pressed={levels[k]===o} onClick={()=>set({...levels,[k]:o})}>{o}</button>)}</div></div>)}
+ {!shown.length&&<p className="ax-empty">No modules with this access level.</p>}</div>
+ {levels.sales==='Manage'&&levels.inventory==='Hidden'&&<p>Allow Inventory view to select products for sales.</p>}
+ <footer><ErrorBox text={error}/><div className="perm-status"><small>{keys.filter(k=>levels[k]!=='Hidden').length} of {keys.length} modules visible</small><button disabled={busy} className="ax-button ax-primary">{busy?'Saving...':'Save login access'}</button></div></footer></form>}
  </section>
 }

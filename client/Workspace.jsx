@@ -6,9 +6,9 @@ import {Access,ChangePassword} from './Access.jsx'
 import Dashboard from './Dashboard.jsx'
 import Records from './Records.jsx'
 
-const icons={kpi:LayoutDashboard,budgets:BadgeIndianRupee,overview:LayoutDashboard,departments:Building2,employees:Users,vendors:Store,inventory:Package,purchases:ShoppingCart,distributors:Handshake,sales:ChartNoAxesCombined,service:Wrench,marketing:Megaphone,finance:Wallet,investors:BadgeIndianRupee,projects:FolderKanban,access:ShieldCheck}
-const groups=[['',['overview','kpi']],['People',['employees','departments']],['Operations',['inventory','vendors','purchases','distributors','sales','service','marketing','projects']],['Management',['budgets','finance','investors','access']]]
-function title(k){return k==='kpi'?'KPI Dashboard': k==='overview'?'Overview':k==='access'?'Access':modules[k]?.title}
+const icons={investment:BadgeIndianRupee,kpi:ChartNoAxesCombined,budgets:Wallet,overview:LayoutDashboard,departments:Building2,employees:Users,vendors:Store,inventory:Package,purchases:ShoppingCart,distributors:Handshake,sales:ChartNoAxesCombined,service:Wrench,marketing:Megaphone,finance:Wallet,investors:BadgeIndianRupee,projects:FolderKanban,access:ShieldCheck}
+const groups=[['',['overview','investment','kpi']],['People',['employees','departments']],['Operations',['inventory','vendors','purchases','distributors','sales','service','marketing','projects']],['Management',['budgets','finance','investors','access']]]
+function title(k){return k==='investment'?'My investment': k==='kpi'?'KPI Dashboard': k==='overview'?'Overview':k==='access'?'Access':modules[k]?.title}
 function alertsFor(records){
  const now = Date.now()+330*60*1000
  let alerts=[]
@@ -69,13 +69,13 @@ function route(){
 export default function Workspace({state,api,refresh,notify,logout}){
  const {user,records}=state
  const portal=user.role==='Investor'
- const available=user.rights?user.rights.read:portal?['overview']:['overview','kpi',...roles[user.role].read,...(user.role==='Director'?['access']:[])]
+ const available=user.rights?['overview',...user.rights.read]:portal?['overview','investment']:['overview','kpi',...roles[user.role].read,...(user.role==='Director'?['access']:[])]
  const [where,move]=useState(route),[overlay,show]=useState(null),[menu,setMenu]=useState(false),[nav,setNav]=useState(false)
  const [compressed,compress]=useState(()=>localStorage.getItem('ax-small')==='yes')
  const [sync,setSync]=useState(false), profile=useRef(null),side=useRef(null)
  const page=available.includes(where.page)?where.page:available[0]
  const alerts=useMemo(()=>portal?[]:alertsFor(records),[records,portal])
- const trail=portal?'My investment':title(page)
+ const trail=title(page)
  function hide(){show(null);setMenu(false);setNav(false)}
  function navigate(k,id=null){
   hide()
@@ -101,7 +101,7 @@ export default function Workspace({state,api,refresh,notify,logout}){
  <aside className="ax-sidebar" ref={side}><div className="ax-side-top"><a href="#overview" aria-label="Aurex home" onClick={e=>{e.preventDefault();navigate('overview')}}><Brand/></a><button className="ax-icon ax-mobile" aria-label="Close menu" onClick={hide}><X/></button></div>
  <nav aria-label="Main navigation">{groups.map(([label,keys])=>{
   const links=keys.filter(k=>available.includes(k));if(!links.length)return null
-  return <div key={label} className="ax-nav-group">{label&&<div className="ax-nav-label">{label}</div>}{links.map(k=>{const Icon=icons[k];const text=portal?'Investment':title(k)
+  return <div key={label} className="ax-nav-group">{label&&<div className="ax-nav-label">{label}</div>}{links.map(k=>{const Icon=icons[k];const text=title(k)
    return <a key={k} title={text} href={'#'+k} onClick={e=>{if(!e.ctrlKey&&!e.metaKey){e.preventDefault();navigate(k)}}} aria-current={page===k?'page':undefined}><Icon/><span>{text}</span></a>
   })}</div>
  })}</nav>
@@ -122,7 +122,7 @@ export default function Workspace({state,api,refresh,notify,logout}){
  <button onClick={logout}><LogOut/> Sign out</button></div>}</div>
  </div></header>
  <main className="ax-body-content">
- {portal?<Portal state={state}/>:page==='overview'?<Overview available={available} navigate={navigate}/>:page==='kpi'?<Dashboard state={state} onCreate={()=>show('create')} navigate={navigate}/>:page==='access'?<Access {...{state,api,refresh,notify,navigate}}/>:
+ {page==='overview'?<Overview available={available} navigate={navigate} user={user}/>:portal?<Portal state={state}/>:page==='kpi'?<Dashboard state={state} onCreate={()=>show('create')} navigate={navigate}/>:page==='access'?<Access {...{state,api,refresh,notify,navigate}}/>:
  <Records key={page} kind={page} state={state} open={where.id} onOpen={id=>navigate(page,id)} {...{api,refresh,notify,navigate}}/>}
  </main></div>
  {overlay==='password'?<ChangePassword {...{api,refresh,notify}} close={hide}/>:overlay&&<Finder mode={overlay} items={available} {...{state,navigate,alerts}} close={hide}/>}
@@ -130,11 +130,11 @@ export default function Workspace({state,api,refresh,notify,logout}){
 }
 
 
-function Overview({available,navigate}){
- return <section className="ax-page"><div className="ax-heading"><h1>Overview</h1></div>
- <div className="ax-launch">{['employees','departments','sales','kpi','vendors','investors','budgets','finance','inventory','purchases','distributors','service','marketing','projects','access'].filter(k=>available.includes(k)).map(k=>{
+export function Overview({available,navigate,user}){
+ return <section className="ax-page"><div className="ax-heading"><div><h1>Overview</h1><p>Welcome, {user.name}. Choose a workspace to get started.</p></div></div>
+ <div className="ax-launch">{['investment','employees','departments','sales','kpi','vendors','investors','budgets','finance','inventory','purchases','distributors','service','marketing','projects','access'].filter(k=>available.includes(k)).map(k=>{
  const Icon=icons[k]
  return <a href={'#'+k} key={k} onClick={e=>{if(!e.ctrlKey&&!e.metaKey){e.preventDefault();navigate(k)}}}>
- <span><Icon size={26} strokeWidth={1.7}/></span><ArrowUpRight size={17}/><strong>{title(k)}</strong>
+ <span><Icon size={26} strokeWidth={1.7}/></span><ArrowUpRight size={17}/><strong>{title(k)}</strong>{user.rights&&<small>{user.rights.write.includes(k)?'Manage':'View only'}</small>}
  </a>})}</div></section>
 }

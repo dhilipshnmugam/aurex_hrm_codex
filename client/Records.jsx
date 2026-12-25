@@ -79,7 +79,7 @@ function buildRows(kind, records, fields) {
     const row = { id: record.id, updatedAt: record.updatedAt }
     for (const f of fields) {
       const v = record[f.key]
-      row[f.key] = f.ref && v ? index.get(v)?.name || v : v
+      row[f.key] = f.ref && v ? index.get(v)?.name || (f.key==='departmentId'?'Restricted':v) : v
     }
     if (kind === 'inventory') {
       row.balance = record.stock + (movement.get(record.id) || 0)
@@ -171,7 +171,7 @@ function Directory({ kind, state, navigate, onOpen, api, refresh, notify }) {
     setSort({ key, direction: sorting.key === key ? -sorting.direction : 1 }); setPage(1)
   }
   const visit = row => row.kind && row.kind !== kind ? navigate(row.kind, row.id) : onOpen(row.id)
-  const activeSubtitle = linked ? 'Includes qualifying transactions and paid manual entries.' : config.summary
+  const activeSubtitle = linked ? 'Includes qualifying transactions and paid manual entries.' : !writable&&kind==='employees'?'View team members, job titles and territories.':config.summary
   return <section className="ax-page rc-directory">
     <div className="ax-heading">
       <div><h1>{config.title}</h1><p>{activeSubtitle}</p></div>
@@ -184,7 +184,7 @@ function Directory({ kind, state, navigate, onOpen, api, refresh, notify }) {
         {writable && <button className="ax-button ax-primary" onClick={() => onOpen('new')}><Plus/>Add {config.singular}</button>}
       </div>
     </div>
-    {director&&picker&&<Modal title="Employee login access" close={()=>choose(null)}>
+    {director&&picker&&<Modal wide title="Employee login access" close={()=>choose(null)}>
       {staff.length?<><label className="ax-field">Employee<select value={picker} onChange={e=>choose(e.target.value)}><option value="pick">Choose employee</option>{staff.map(r=><option key={r.id} value={r.id}>{r.name} ({r.id})</option>)}</select></label>
       {selected&&<EmployeeLogin key={selected.id} employee={selected} standalone done={()=>choose(null)} {...{state,api,refresh,notify}}/>}</>:<div className="ax-form"><p>Save an employee first to assign their email, password and permissions.</p><button className="ax-button ax-primary" onClick={()=>{choose(null);onOpen('new')}}>Add employee</button></div>}
     </Modal>}
